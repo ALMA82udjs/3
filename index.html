@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Picture Poker</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 { color: #f1c40f; }
+        .game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #34495e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .hand {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .card {
+            width: 80px;
+            height: 120px;
+            background-color: white;
+            border: 3px solid #7f8c8d;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .card.selected {
+            border-color: #e74c3c;
+            transform: translateY(-10px);
+        }
+        .card .label {
+            font-size: 0.8rem;
+            color: #333;
+            margin-top: 5px;
+        }
+        button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #27ae60;
+        }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        .status {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            min-height: 30px;
+            color: #e8f4f8;
+        }
+        .instructions {
+            font-size: 0.9rem;
+            color: #bdc3c7;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Picture Poker Odds Simulator</h1>
+    <div class="game-container">
+        <div class="status" id="statusMessage">Press Deal to start!</div>
+        
+        <div class="hand" id="cardHand">
+            <div class="card" onclick="toggleSelect(0)">❓</div>
+            <div class="card" onclick="toggleSelect(1)">❓</div>
+            <div class="card" onclick="toggleSelect(2)">❓</div>
+            <div class="card" onclick="toggleSelect(3)">❓</div>
+            <div class="card" onclick="toggleSelect(4)">❓</div>
+        </div>
+
+        <button id="actionBtn" onclick="handleAction()">Deal</button>
+        <p class="instructions" id="instructions">Click on the cards you want to DISCARD, then click Draw.</p>
+    </div>
+
+    <script>
+        // Symbols used in the deck
+        const symbols = [
+            { icon: '⭐', name: 'Star' },
+            { icon: '🍄', name: 'Mushroom' },
+            { icon: '🔥', name: 'Flower' },
+            { icon: '💎', name: 'Diamond' },
+            { icon: '🍀', name: 'Clover' }
+        ];
+
+        let hand = [];
+        let selectedCards = [false, false, false, false, false];
+        let gameState = 'deal'; // 'deal' or 'draw'
+
+        function getRandomCard() {
+            return symbols[Math.floor(Math.random() * symbols.length)];
+        }
+
+        function handleAction() {
+            const btn = document.getElementById('actionBtn');
+            const inst = document.getElementById('instructions');
+
+            if (gameState === 'deal') {
+                // Deal 5 random cards
+                hand = Array.from({ length: 5 }, getRandomCard);
+                selectedCards = [false, false, false, false, false];
+                gameState = 'draw';
+                btn.innerText = 'Draw New Cards';
+                inst.style.visibility = 'visible';
+                updateUI();
+                evaluateHand();
+            } else if (gameState === 'draw') {
+                // Replace selected cards
+                for (let i = 0; i < 5; i++) {
+                    if (selectedCards[i]) {
+                        hand[i] = getRandomCard();
+                    }
+                }
+                gameState = 'deal';
+                btn.innerText = 'Deal Again';
+                inst.style.visibility = 'hidden';
+                selectedCards = [false, false, false, false, false];
+                updateUI();
+                evaluateHand(true); // Final evaluation
+            }
+        }
+
+        function toggleSelect(index) {
+            if (gameState !== 'draw') return; // Only allow selection during draw phase
+            selectedCards[index] = !selectedCards[index];
+            const cardElements = document.querySelectorAll('.card');
+            if (selectedCards[index]) {
+                cardElements[index].classList.add('selected');
+            } else {
+                cardElements[index].classList.remove('selected');
+            }
+        }
+
+        function updateUI() {
+            const cardElements = document.querySelectorAll('.card');
+            hand.forEach((card, i) => {
+                cardElements[i].innerHTML = `${card.icon}<div class="label">${card.name}</div>`;
+                cardElements[i].classList.remove('selected');
+            });
+        }
+
+        function evaluateHand(isFinal = false) {
+            const counts = {};
+            hand.forEach(card => {
+                counts[card.name] = (counts[card.name] || 0) + 1;
+            });
+
+            const values = Object.values(counts).sort((a, b) => b - a);
+            let handName = "High Card";
+
+            if (values[0] === 5) handName = "Five of a Kind! 🎉";
+            else if (values[0] === 4) handName = "Four of a Kind! ✨";
+            else if (values[0] === 3 && values[1] === 2) handName = "Full House! 🏠";
+            else if (values[0] === 3) handName = "Three of a Kind! 🌲";
+            else if (values[0] === 2 && values[1] === 2) handName = "Two Pair! ✌️";
+            else if (values[0] === 2) handName = "One Pair! 🪙";
+
+            const prefix = isFinal ? "Final Hand: " : "Current Hand: ";
+            document.getElementById('statusMessage').innerText = prefix + handName;
+        }
+        
+        // Hide instructions initially
+        document.getElementById('instructions').style.visibility = 'hidden';
+    </script>
+</body>
+</html>
